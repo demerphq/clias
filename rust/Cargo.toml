@@ -1,0 +1,6 @@
+[package]
+name = "clias"
+version = "0.1.0"
+edition = "2021"
+description = "Serve Command Line Interface Agent Skills from a Rust CLI"
+repository = "https://github.com/demerphq/clias"
