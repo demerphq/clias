@@ -2,10 +2,11 @@
 
 **Draft specification**
 
-CLIAS lets an agent ask a command-line tool which skills it ships and read the
-ones relevant to its task. The installed executable provides the instructions
-for its own version. Agents can read `SKILL.md` directly from stdout. Skill
-files follow the [Agent Skills specification](https://agentskills.io/specification).
+CLIAS is a language-independent convention for command-line tools to expose
+Agent Skills. An agent can list the skills a tool ships and read the relevant
+`SKILL.md` files directly from stdout. The installed executable provides the
+instructions for its own version. Skill files follow the
+[Agent Skills specification](https://agentskills.io/specification).
 
 ```sh
 git-compose-commit --agent-usage-list-skills
@@ -85,11 +86,12 @@ existing entry.
 Per-skill export would let an installer retrieve one skill and its supporting
 files. Its option syntax and any additional export formats are open questions.
 
-## Rust library
+## Implementations
 
-The [`clias` crate](rust/) writes all three responses from a catalog of embedded
-skills. A tool recognizes the standalone query using its own argument parser,
-then passes the query, catalog, and output writer to `clias::write_response`.
+Rust is the first implementation. The dependency-free [`clias` crate](rust/)
+writes all three responses from a catalog of embedded skills. A tool recognizes
+the standalone query using its own argument parser, then passes the query,
+catalog, and output writer to `clias::write_response`.
 
 ## Design and prior art
 
