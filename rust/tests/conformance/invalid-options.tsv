@@ -1,0 +1,13 @@
+--agent-usage-list-skills	--
+--agent-usage-list-skills	--stdout
+--agent-usage-list-skills	--agent-usage-list-skills
+--agent-usage-list-skills	--agent-usage-output-dir=<DIR>
+--agent-usage-show-skill=ALL
+--agent-usage-show-skill=
+--agent-usage-show-skill	--agent-usage-output-dir=<DIR>
+--agent-usage-show-skill=missing	--agent-usage-output-dir=<DIR>
+--agent-usage-show-skill=example	--agent-usage-output-dir=
+--agent-usage-show-skill=example	--agent-usage-output-dir=<DIR>	--agent-usage-output-dir=<DIR>
+--agent-usage-show-skill=example	--agent-usage-show-skill=other
+--agent-usage-output-dir=<DIR>
+--agent-usage-unknown

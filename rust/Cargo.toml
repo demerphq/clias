@@ -2,5 +2,10 @@
 name = "clias"
 version = "0.1.0"
 edition = "2021"
+rust-version = "1.77"
 description = "Serve Command Line Interface Agent Skills from a Rust CLI"
 repository = "https://github.com/demerphq/clias"
+readme = "README.md"
+license = "Unlicense"
+keywords = ["cli", "agent-skills", "clias"]
+categories = ["command-line-interface"]

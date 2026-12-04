@@ -1,0 +1,2 @@
+/rust/tests/conformance/catalog/** -text
+/rust/tests/conformance/*.tsv text eol=lf
