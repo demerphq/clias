@@ -1,6 +1,6 @@
 [package]
 name = "clias"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.77"
 description = "Serve Command Line Interface Agent Skills from a Rust CLI"
@@ -9,3 +9,8 @@ readme = "README.md"
 license = "Unlicense"
 keywords = ["cli", "agent-skills", "clias"]
 categories = ["command-line-interface"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

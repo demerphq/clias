@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "producer": "example.test/clias",
+  "version": "initial",
+  "files": [
+    {
+      "path": "SKILL.md",
+      "sha256": "d945a7f97f3fe30e4ef0d9124707d9749afc2fda0eac726e6fef69dea1d87f87"
+    },
+    {
+      "path": "data/input.bin",
+      "sha256": "e9489f37fb3051e9efa1dc916004d7274e7b63975e3209708947267f2393a9be"
+    }
+  ]
+}

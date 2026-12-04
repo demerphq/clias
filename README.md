@@ -1,6 +1,6 @@
 # CLIAS — Command Line Interface Agent Skills
 
-**Specification draft 0.2**
+**Specification draft 0.3**
 
 CLIAS is a language-independent convention for command-line tools to expose
 Agent Skills. An agent can list the skills a tool ships and read the relevant
@@ -62,6 +62,12 @@ The producer MUST supply valid Agent Skills documents. Each listed skill MUST
 be individually retrievable and included when writing `ALL`. The retrieved
 `SKILL.md` MUST be byte-identical to the file written to disk.
 
+Each `SKILL.md` MUST supply a nonempty string at `metadata.version` in its
+front matter, for example `metadata: { version: "0.3.0" }`. The producer MUST
+change this value whenever the document, supporting files, or their paths
+change. It MAY use the executable version or version skills independently.
+Consumers MUST compare version identifiers as strings for equality only.
+
 ## List skills
 
 `--agent-usage-list-skills` MUST write one ASCII record per skill to stdout in a
@@ -79,45 +85,90 @@ SHOULD accept all three and treat CRLF as one delimiter.
 `--agent-usage-show-skill=NAME` MUST write exactly the stored `SKILL.md` bytes
 to stdout. An unknown name MUST produce an error.
 
-## Write skill directories
+## Synchronize skill directories
 
 `--agent-usage-show-skill=NAME --agent-usage-output-dir=DIR` MUST write
 `SKILL.md` and all supporting files under `DIR/NAME/`, preserving their paths
 and contents byte for byte. `ALL` selects every skill. With an empty catalog,
-`ALL` MUST create an empty `DIR`. The two options MAY appear in either order.
-On success, stdout MUST be empty.
+`ALL` MUST create an empty directory if `DIR` is absent and leave an existing
+destination unchanged. The two options MAY appear in either order. On success,
+stdout MUST be empty.
 
 `DIR` is a native platform path. It MAY be absolute or relative to the
 working directory and MAY contain bytes that are invalid in UTF-8. Its parent
-MUST already exist. The producer MUST create `DIR` exclusively and reject any
-existing entry there, including a symlink or reparse point. If a write fails
-after creation, the producer MUST attempt to remove the directory it created
-and report any cleanup failure.
+MUST already exist. The producer MUST create `DIR` if absent or use it if it
+is an existing directory. It MUST reject a symlink or reparse point at `DIR`.
 
 The producer MUST create only regular files and directories under `DIR` and
-MUST create files without overwriting existing entries. Skill and supporting
-file paths MUST use `/` between components. Components MUST contain only ASCII
+MUST create files without overwriting existing files in place. Skill and
+supporting file paths MUST use `/` between components made of ASCII
 letters, digits, underscores, dots, or hyphens. The producer MUST reject
 absolute paths, empty components, trailing dots (including `.` and `..`), and
 Windows device names with or without an extension. It MUST reject duplicate
 paths, case-insensitive collisions between path components, and file/directory
 conflicts. [Windows filename rules](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)
 
-Materialized files receive platform-default permissions and metadata. The
-caller sets executable permissions where needed and handles merging,
-replacing, and upgrading installed skills. Safe materialization assumes a
-trusted parent directory and a destination tree that other processes leave
-alone until the operation finishes. Interruption can leave a partial directory
-behind.
+For each selected skill, the producer MUST apply the following rules in order.
+
+| Existing `DIR/NAME` | Action |
+| --- | --- |
+| Absent | Install the incoming skill. |
+| Missing or invalid manifest, or a different producer | Report a conflict. |
+| Contents differ from the installed manifest | Report a conflict. |
+| Same version and identical contents | Succeed with the existing directory untouched. |
+| Same version and different incoming contents | Report a conflict. |
+| Different version and unmodified contents | Replace the whole directory. |
+
+A different version can be an upgrade or a downgrade. Unrelated skill
+directories MUST remain untouched. Contents include the relative file paths
+and bytes. Added, removed, or renamed files and extra empty directories count
+as local changes. Files receive platform-default permissions and metadata.
+
+### Installation manifest
+
+Each installed skill MUST have a regular file named `.clias-install.json` at
+its root. This name is reserved and MUST NOT be a supporting-file path or
+directory. The manifest is a UTF-8 JSON object with the following fields.
+
+| Field | Value |
+| --- | --- |
+| `format` | The JSON integer `1`. |
+| `producer` | The producer's nonempty, stable identity string. |
+| `version` | The installed `metadata.version` string. |
+| `files` | An array of objects with `path` and `sha256` strings. |
+
+The producer SHOULD choose an identity in a namespace it controls, such as
+`github.com/demerphq/git-compose-commit`. Each file record MUST give the exact
+relative path and a SHA-256 digest encoded as 64 lowercase hexadecimal
+characters. Record every file, including `SKILL.md`, except the manifest
+itself. Paths MUST be unique. JSON objects MUST contain exactly the fields
+listed here with no duplicate keys. Producers SHOULD sort the records by
+path. Readers MUST accept any record order. The manifest describes installed
+files and assumes a trusted destination. It provides no authentication.
+
+### Replacement and recovery
+
+The producer MUST validate every selected skill and stage replacements before
+changing any installed skill. It MUST retain the previous directories until
+the replacement succeeds. If replacement fails, it MUST attempt to restore
+the directories it moved and remove new installations from that attempt. It
+MUST report a rollback or cleanup failure and identify any retained recovery
+files. A cleanup failure after replacement can leave the new skills installed.
+
+Callers MUST use trusted destination parents and keep other processes from
+modifying the tree while synchronization runs. The producer MUST reject
+symlinks and reparse points within an existing selected skill. The reference
+implementation holds an exclusive `.clias-update` workspace in `DIR` while it
+works. Interruption can leave recovery files there.
 
 ## Implementations
 
-Rust is the first implementation. The dependency-free [`clias` crate](rust/)
-supports Rust 1.77 and later. The host identifies CLIAS options using its own
-argument parser and passes the arguments, catalog, and stdout writer to
-`clias::write_response`. The host reports returned errors on stderr and
-chooses the exit status. The crate checks catalog names, descriptions, and
-paths. The host supplies valid Agent Skills documents and their original bytes.
+Rust is the first implementation. The [`clias` crate](rust/) supports Rust 1.77
+and later. The host identifies CLIAS options using its own argument parser and
+passes the arguments, catalog, and stdout writer to `clias::write_response`.
+The host reports returned errors on stderr and chooses the exit status. The
+crate checks catalog names, descriptions, and paths. The host supplies valid
+Agent Skills documents, their version strings, and their original bytes.
 
 The [conformance fixtures](rust/tests/conformance/) are usable from any language.
 
