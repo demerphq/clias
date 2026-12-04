@@ -11,6 +11,7 @@ instructions for its own version. Skill files follow the
 ```sh
 git-compose-commit --agent-usage-list-skills
 git-compose-commit --agent-usage-show-skill=git-compose-commit
+git-compose-commit --agent-usage-show-skill=ALL --agent-usage-output-dir=./skills
 ```
 
 ## Query rules
@@ -19,16 +20,12 @@ CLIAS reserves `--agent-usage-*` for queries about how to use the executable.
 A tool can use its ordinary options to manage skills independently. Its
 `--help` should advertise the CLIAS queries it provides.
 
-Each query is a single argument and runs independently of the tool's normal
-command processing. Queries must be deterministic and side-effect-free, and
-must work without application configuration, credentials, network access, or
-a particular working directory. Successful queries exit with status zero and
-write only the requested data to stdout. Errors use a nonzero exit status and
-diagnostics go to stderr.
-
-Text records and export headers end in LF, CRLF, or CR. Readers must accept all
-three and treat CRLF as one delimiter. Paths and file contents in an export are
-read by byte count, with their original bytes preserved.
+CLIAS operations run independently of normal command processing and reject
+ordinary command arguments. They must work without application configuration,
+credentials, network access, or a particular working directory. List and read
+operations are side-effect-free. Successful operations exit with status zero.
+Stdout carries only the output defined for the operation. Errors use a nonzero
+exit status and diagnostics go to stderr.
 
 ### Wrapping another CLI
 
@@ -47,50 +44,42 @@ case-sensitive. Uppercase names are reserved for protocol selectors such as
 
 ## List skills
 
-`--agent-usage-list-skills` writes one UTF-8 record per skill in a stable order.
-Each record contains the skill name, one tab, and a nonempty description.
+`--agent-usage-list-skills` writes one UTF-8 record per skill to stdout in a
+stable order. Each record contains the skill name, one tab, and a nonempty
+description. Records end in LF, CRLF, or CR. Readers must accept all three and
+treat CRLF as one delimiter.
 Descriptions must fit on one line and contain no tabs. Aim for about 100
 characters that tell an agent what the skill does and when to use it. Use the
 `SKILL.md` description when it serves that purpose.
 
 ## Read a skill
 
-`--agent-usage-show-skill=NAME` writes the complete `SKILL.md` for `NAME`
-as stored by the tool. An unknown name is an error.
+`--agent-usage-show-skill=NAME` writes the complete `SKILL.md` for `NAME` to
+stdout as stored by the tool. An unknown name is an error.
 
-## Export all skills
+## Write skill directories
 
-`--agent-usage-show-skill=ALL` writes every listed skill's `SKILL.md` and its
-supporting files. The first line is `AGENT-USAGE/1`. Each file record contains
-the following fields in order.
+`--agent-usage-show-skill=NAME --agent-usage-output-dir=DIR` writes the named
+skill's `SKILL.md` and supporting files under `DIR/NAME/`, preserving their
+paths and bytes. Use `ALL` in place of `NAME` to write every listed skill. The
+two options may appear in either order. A successful write leaves stdout empty.
 
-1. A header line with the path length and content length in decimal bytes,
-   separated by a single space. Lengths use ASCII digits and omit leading
-   zeroes except for `0` itself.
-2. The specified number of path bytes.
-3. The specified number of content bytes. The next header starts immediately
-   after these bytes.
+`DIR` may be absolute or relative to the current working directory. Its parent
+must exist. The tool must create `DIR` exclusively and fail if it already
+exists. If a write fails after creating `DIR`, the tool must attempt to remove
+the directory it created and report any cleanup failure.
 
-Records appear in a stable order. A `0 0` header terminates the stream. A
-file record has a nonzero path length and may have zero content bytes.
-Readers must reject truncated streams or bytes after the terminator.
-
-Paths are relative to the export root. The first component is the skill name,
-followed by a file path within that skill. Supporting files can live in
-subdirectories. Components are separated by `/` and use ASCII letters, digits,
-underscores, dots, or hyphens. Readers must reject empty components, `.` and
-`..`, absolute paths, and duplicates. When writing files, readers must also
-reject paths that resolve outside the destination or would overwrite an
-existing entry.
-
-Per-skill export would let an installer retrieve one skill and its supporting
-files. Its option syntax and any additional export formats are open questions.
+The tool writes regular files and directories within `DIR`. Supporting file
+paths are relative to the skill directory. Each component uses ASCII letters,
+digits, underscores, dots, or hyphens. The tool must reject empty components,
+`.` and `..`, absolute paths, and duplicate paths. It must create files without
+overwriting existing entries.
 
 ## Implementations
 
 Rust is the first implementation. The dependency-free [`clias` crate](rust/)
-writes all three responses from a catalog of embedded skills. A tool recognizes
-the standalone query using its own argument parser, then passes the query,
+serves all three operations from a catalog of embedded skills. A tool uses
+its own argument parser to identify CLIAS options, then passes the arguments,
 catalog, and output writer to `clias::write_response`.
 
 ## Design and prior art
@@ -101,7 +90,7 @@ the `--agent-usage-` prefix so tools can add both queries under a shared
 namespace. We adopted SkillFlag's tab-separated summaries so agents can pick
 which skill to read from the listing. [SkillFlag specification](https://github.com/osolmaz/skillflag/blob/main/docs/SKILLFLAG_SPEC.md)
 
-SkillFlag exports individual skills as tar archives. CLIAS keeps the
-length-prefixed export from the `git-compose-commit` prototype. One stream
-carries all the tool's skill files, and a reader needs only the length header,
-path, and contents for each record. [Prototype](https://github.com/demerphq/git-compose-commit#using-with-coding-agents)
+SkillFlag exports individual skills as tar archives. A CLIAS caller can read
+instructions directly or ask the tool to write the skill directories where
+they are needed. The CLIAS options grew out of the `git-compose-commit`
+prototype. [Prototype](https://github.com/demerphq/git-compose-commit#using-with-coding-agents)
