@@ -310,6 +310,37 @@ fn synchronizes_in_both_directions_and_removes_obsolete_files() {
 }
 
 #[test]
+fn a_leftover_workspace_preserves_recovery_files() {
+    let temp = TempDir::new();
+    let destination = temp.0.join("catalog");
+    let args = [
+        "--agent-usage-show-skill=example".into(),
+        output_arg(&destination),
+    ];
+    respond(&args, &[SKILL], Vec::new()).unwrap();
+
+    let workspace = destination.join(".clias-update");
+    let previous = workspace.join("previous");
+    let backup = previous.join("example");
+    let installed = destination.join("example");
+    fs::create_dir_all(&previous).unwrap();
+    fs::rename(&installed, &backup).unwrap();
+
+    let error = respond(&args, &[REVISION], Vec::new()).unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+    assert_eq!(fs::read(backup.join("SKILL.md")).unwrap(), DOCUMENT);
+    assert!(!installed.exists());
+
+    fs::rename(&backup, &installed).unwrap();
+    fs::rename(&workspace, temp.0.join("recovery-copy")).unwrap();
+    respond(&args, &[REVISION], Vec::new()).unwrap();
+    assert_eq!(
+        fs::read(installed.join("SKILL.md")).unwrap(),
+        REVISION.document
+    );
+}
+
+#[test]
 fn refuses_unmanaged_or_foreign_skills_and_same_version_conflicts() {
     let temp = TempDir::new();
     let destination = temp.0.join("catalog");

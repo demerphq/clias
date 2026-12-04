@@ -64,9 +64,10 @@ be individually retrievable and included when writing `ALL`. The retrieved
 
 Each `SKILL.md` MUST supply a nonempty string at `metadata.version` in its
 front matter, for example `metadata: { version: "0.3.0" }`. The producer MUST
-change this value whenever the document, supporting files, or their paths
-change. It MAY use the executable version or version skills independently.
-Consumers MUST compare version identifiers as strings for equality only.
+ensure that the version it supplies matches this value and MUST change it
+whenever the document, supporting files, or their paths change. It MAY use
+the executable version or version skills independently. Consumers MUST
+compare version identifiers as strings for equality only.
 
 ## List skills
 
@@ -143,23 +144,36 @@ relative path and a SHA-256 digest encoded as 64 lowercase hexadecimal
 characters. Record every file, including `SKILL.md`, except the manifest
 itself. Paths MUST be unique. JSON objects MUST contain exactly the fields
 listed here with no duplicate keys. Producers SHOULD sort the records by
-path. Readers MUST accept any record order. The manifest describes installed
-files and assumes a trusted destination. It provides no authentication.
+path. Readers MUST accept any record order. In a trusted destination, the
+installed manifest is authoritative for the producer, version, and expected
+file contents. Synchronization checks the installed `SKILL.md` by digest, as
+it does every other recorded file. The manifest is an integrity record for
+the installed files and provides no authentication.
 
 ### Replacement and recovery
 
 The producer MUST validate every selected skill and stage replacements before
 changing any installed skill. It MUST retain the previous directories until
-the replacement succeeds. If replacement fails, it MUST attempt to restore
-the directories it moved and remove new installations from that attempt. It
-MUST report a rollback or cleanup failure and identify any retained recovery
-files. A cleanup failure after replacement can leave the new skills installed.
+the replacement succeeds. If it encounters a replacement error during the
+operation, it MUST attempt to restore the directories it moved and remove new
+installations from that attempt. It MUST report a rollback or cleanup failure
+and identify any retained recovery files. A cleanup failure after replacement
+can leave the new skills installed.
 
 Callers MUST use trusted destination parents and keep other processes from
 modifying the tree while synchronization runs. The producer MUST reject
 symlinks and reparse points within an existing selected skill. The reference
 implementation holds an exclusive `.clias-update` workspace in `DIR` while it
-works. Interruption can leave recovery files there.
+works. An interruption can stop it between directory moves and leave the
+catalog partly synchronized. Recovery is manual.
+
+If `.clias-update` remains, confirm that synchronization has stopped and make
+a backup of the destination, including the workspace. Its `previous/`
+directory holds earlier versions that were moved aside. To restore one, move
+any installed copy of that skill aside and move the backup back to `DIR/NAME/`.
+The `new/` directory can contain incomplete staging files. After recovering
+the skills you need, move `.clias-update` outside `DIR` and rerun the
+synchronization command.
 
 ## Implementations
 
@@ -174,16 +188,19 @@ The [conformance fixtures](rust/tests/conformance/) are usable from any language
 
 ## Design and prior art
 
-CLIAS is designed so existing tools can add skill queries with a low risk of
-flag collisions. SkillFlag uses `--skill` for discovery and export. CLIAS uses
-the `--agent-usage-` prefix so tools can add both queries under a shared
-namespace. We adopted SkillFlag's tab-separated summaries so agents can pick
-which skill to read from the listing. [SkillFlag specification](https://github.com/osolmaz/skillflag/blob/main/docs/SKILLFLAG_SPEC.md)
+Skillflag independently addresses the same problem of making bundled Agent
+Skills available through a CLI. CLIAS adopted its tab-separated summaries so
+agents can choose which document to read from the listing. [Skillflag specification](https://github.com/osolmaz/skillflag/blob/main/docs/SKILLFLAG_SPEC.md)
 
-SkillFlag exports individual skills as tar archives. A CLIAS caller can read
-instructions directly or ask the tool to write the skill directories where
-they are needed. The CLIAS options grew out of the `git-compose-commit`
-prototype. [Prototype](https://github.com/demerphq/git-compose-commit#using-with-coding-agents)
+Skillflag groups its operations under `--skill`, supports an optional
+`--skill show` command that can print `SKILL.md`, and exports skill directories
+as tar streams. CLIAS uses the longer `--agent-usage-` namespace to reduce
+option collisions when retrofitting an existing tool. It requires direct
+`SKILL.md` retrieval and lets the CLI synchronize skill directories at a path
+the caller chooses. [Skillflag flags and export](https://github.com/osolmaz/skillflag/blob/main/docs/SKILLFLAG_SPEC.md#5-required-cli-flags), [CLIAS prototype](https://github.com/demerphq/git-compose-commit#using-with-coding-agents)
+
+We welcome collaboration with Skillflag and other implementers on
+interoperability and lessons from real CLI integrations.
 
 ## Adoption
 
