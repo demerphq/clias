@@ -169,11 +169,12 @@ catalog partly synchronized. Recovery is manual.
 
 If `.clias-update` remains, confirm that synchronization has stopped and make
 a backup of the destination, including the workspace. Its `previous/`
-directory holds earlier versions that were moved aside. To restore one, move
-any installed copy of that skill aside and move the backup back to `DIR/NAME/`.
-The `new/` directory can contain incomplete staging files. After recovering
-the skills you need, move `.clias-update` outside `DIR` and rerun the
-synchronization command.
+directory can hold earlier versions. An interruption during cleanup can leave
+those copies incomplete. Check each copy you plan to keep against the paths
+and digests in its manifest. Keep a complete installed copy in place, or move
+it aside to restore a verified backup to `DIR/NAME/`. The `new/` directory
+can contain incomplete staging files. After recovering the skills you need,
+move `.clias-update` outside `DIR` and rerun synchronization.
 
 ## Implementations
 
