@@ -27,14 +27,22 @@ conflicting CLIAS options and combinations with ordinary arguments.
 
 An argument is a CLIAS option only when it occurs in an option position before
 `--`. The CLI interprets an ordinary option's value and arguments after `--`
-using its normal grammar. An invocation that contains a CLIAS option MUST
-match one of the forms below exactly, so an extra `--` is an error.
+using its normal grammar. A CLIAS invocation MUST match one of the forms below
+exactly, so an extra `--` is an error.
 
 CLIAS operations MUST work without application configuration, credentials,
 network access, or a particular working directory. Listing and reading MUST
 be side-effect-free. Success MUST exit with status zero and put only the
 specified output on stdout. Errors MUST exit nonzero and report diagnostics
 on stderr. Diagnostics MAY follow platform conventions.
+
+### Legacy extensions
+
+A tool can document a legacy invocation as a tool-specific extension outside
+the CLIAS grammar. The standard forms keep their specified arguments and
+outputs. For example, `git-compose-commit` accepts `--agent-usage-show-skill=ALL`
+as a single argument for its legacy stdout stream. The portable `ALL` command
+includes `--agent-usage-output-dir=DIR`.
 
 ### Wrapping another CLI
 
